@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname,'../web/app.js'),'utf8');
+const start=source.indexOf('function parseGooglePin('), end=source.indexOf('function distance(',start);
+const parse=vm.runInNewContext(source.slice(start,end)+'\nparseGooglePin',{URL});
+const eq=(value,expected)=>assert.deepEqual(Array.from(parse(value)),expected);
+eq('31.451234, 74.301234',[31.451234,74.301234]);
+eq('https://www.google.com/maps/search/?api=1&query=31.451234%2C74.301234',[31.451234,74.301234]);
+eq('https://www.google.com/maps/place/Test/@31.5,74.4,17z/data=!4m2!3d31.451234!4d74.301234',[31.451234,74.301234]);
+eq('https://maps.google.com/?q=31.451234,74.301234',[31.451234,74.301234]);
+assert.throws(()=>parse('https://maps.app.goo.gl/example'),/short/);
+assert.throws(()=>parse('https://www.google.com/maps/@31.5,74.4,17z'),/exact pin/);
+assert.throws(()=>parse('91, 74.3'),/out of range/);
+assert.throws(()=>parse('https://evil.example/?q=31,74'),/Google Maps/);
+console.log('8 Google Maps pin-import checks passed.');
